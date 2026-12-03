@@ -1,103 +1,85 @@
+const Student = require('../models/student');
 const db = require('../utils/db-connection');
 
-const addStudent = (req, res) => {
-  const { name, email, age } = req.body;
-
-  const insertQuery = `
-        INSERT INTO STUDENTS(name, email, age) VALUES ($1,$2,$3) returning *;
-    `;
-
-  db.query(insertQuery, [name, email, age], (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).json({ message: err.message });
-    }
-
-    if (result.rowCount === 0) {
-      console.log('Failed to insert values into the db Table');
-      return res.send('Failed to insert into db table');
-    }
-
-    res.status(201).json({ insertedRow: result.rows[0] });
-  });
+const addStudent = async (req, res) => {
+  try {
+    const { name, email, age } = req.body;
+    const student = await Student.create({
+      email,
+      name,
+      age,
+    });
+    console.log('Added student:', student);
+    res.status(201).json({ message: 'Created Student', student });
+  } catch (error) {
+    console.log('Error in addStudent: ', error);
+    res.status(500).json({ message: 'Unable to add student', error: error });
+  }
 };
 
-const getStudents = (req, res) => {
-  const getQuery = `SELECT * FROM STUDENTS`;
+const getStudents = async (req, res) => {
+  try {
+    const students = await Student.findAll();
 
-  db.query(getQuery, (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).json({ message: err.message });
-    }
-
-    if (result.rowCount === 0) {
-      console.log('Students not found');
-      return res.status(404).send('Students not found');
-    }
-
-    res.status(200).json({ students: result.rows });
-  });
+    console.log('Fetched students: ', students);
+    res.status(200).json({ allStudents: students });
+  } catch (error) {
+    console.log('Error in getStudents: ', error);
+    res.status(500).send(error);
+  }
 };
 
-const getStudentByID = (req, res) => {
-  const { id } = req.params;
-  const getQuery = `SELECT * FROM STUDENTS WHERE id = $1`;
-
-  db.query(getQuery, [id], (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).json({ message: err.message });
-    }
-
-    if (result.rowCount === 0) {
-      console.log('Student not found');
+const getStudentByID = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const student = await Student.findByPk(id);
+    if (!student) {
       return res.status(404).send('Student not found');
     }
 
-    res.status(200).json({ student: result.rows[0] });
-  });
+    console.log('Fetched student: ', student);
+    res.send(student);
+  } catch (error) {
+    console.log('Error in getStudentById', error);
+    res.status(500).send(error);
+  }
 };
 
-const updateStudentByID = (req, res) => {
-  const { id } = req.params;
-  const { name, email, age } = req.body;
-
-  const updateQuery = `UPDATE STUDENTS set name = $1, email = $2, age = $3 where id = $4 returning *`;
-
-  db.query(updateQuery, [name, email, age, id], (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).json({ message: err.message });
+const updateStudentByID = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name } = req.body;
+    const student = await Student.findByPk(id);
+    if (!student) {
+      return res.status(404).send('Student not found');
     }
+    student.name = name;
+    const updated = await student.save();
 
-    if (result.rowCount === 0) {
-      console.log('Student not found');
+    console.log('Updated student:', updated);
+    res.json({ message: 'Updated student', updated });
+  } catch (error) {
+    console.log('Error in update: ', error);
+    res.send(error);
+  }
+};
+
+const deleteStudentByID = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const student = await Student.findByPk(id);
+    if (!student) {
+      console.log('Not found student');
       return res.status(404).send('Student not found');
     }
 
-    res.status(200).json({ updatedStudent: result.rows[0] });
-  });
-};
+    await student.destroy();
 
-const deleteStudentByID = (req, res) => {
-  const { id } = req.params;
-
-  const updateQuery = `DELETE FROM STUDENTS where id = $1 returning *`;
-
-  db.query(updateQuery, [id], (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).json({ message: err.message });
-    }
-
-    if (result.rowCount === 0) {
-      console.log('Student not found');
-      return res.status(404).send('Student not found');
-    }
-
-    res.status(200).json({ deletedStudent: result.rows[0] });
-  });
+    res.json({ message: 'Deleted student' });
+  } catch (error) {
+    console.log('Error in delete student', error);
+    res.json({ message: 'Deleted student', error });
+  }
 };
 
 module.exports = {

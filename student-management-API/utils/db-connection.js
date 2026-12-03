@@ -3,7 +3,7 @@ const { Sequelize } = require('sequelize');
 const sequelize = new Sequelize('db', 'postgres', '123', {
   dialect: 'postgres',
   host: 'localhost',
-  logging: false, //true by default and loggs the sql query sequelizer is running on the db
+  logging: true, //true by default and loggs the sql query sequelizer is running on the db
 });
 
 async function connectDB() {
