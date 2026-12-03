@@ -1,31 +1,20 @@
-const { Client } = require('pg');
+const { Sequelize } = require('sequelize');
 
-const client = new Client({
+const sequelize = new Sequelize('db', 'postgres', '123', {
+  dialect: 'postgres',
   host: 'localhost',
-  user: 'postgres',
-  database: 'db',
-  password: '123',
-  port: 5432,
+  logging: false, //true by default and loggs the sql query sequelizer is running on the db
 });
 
-client.connect(err => {
-  if (err) {
-    console.log(err);
-    return;
+async function connectDB() {
+  try {
+    await sequelize.authenticate();
+    console.log('Connected to PostgreSQL successfully.');
+  } catch (error) {
+    console.log('Unable to connect to the database:', error);
   }
-  const creationQuery = `
-        CREATE TABLE IF NOT EXISTS STUDENTS (
-            id SERIAL PRIMARY KEY,
-            name VARCHAR(20),
-            email VARCHAR(20) UNIQUE,
-            age INT
-        );
-  `;
+}
 
-  client.query(creationQuery, (err, result) => {
-    if (err) console.log(err);
-    else console.log('Table created sucessfully:', result.command);
-  });
-});
+connectDB();
 
-module.exports = client;
+module.exports = sequelize;
