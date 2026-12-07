@@ -5,6 +5,7 @@ require('./models');
 
 const studentRouter = require('./routes/students');
 const userRouter = require('./routes/users');
+const courseRouter = require('./routes/courseRoutes');
 
 const app = express();
 
@@ -12,6 +13,7 @@ app.use(express.json());
 
 app.use('/students', studentRouter);
 app.use('/users', userRouter);
+app.use('/courses', courseRouter);
 
 db.sync({ alter: true })
   .then(() => {
